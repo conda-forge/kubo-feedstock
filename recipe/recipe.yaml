@@ -7,11 +7,13 @@ context:
   go_mod: github.com/ipfs/kubo
   go_cmd: ./cmd/ipfs
   go_build: go build -v -buildmode=pie -trimpath -modcacherw
-  go_bin: ${{ "$PREFIX/bin/ipfs" if unix else "%LIBRARY_BIN%\\ipfs.exe" }}
+  go_bin: '${{ "$PREFIX/bin/ipfs" if unix else "%LIBRARY_BIN%\\ipfs.exe" }}'
   go_mod_fuse: bazil.org/fuse
   license_ignore: |-
     ${{ go_mod }}
     ${{ go_mod_fuse }}
+  export: ${{ "export" if unix else "set" }}
+  grep: ${{ "grep -iE " if unix else "findstr /r /c:" }}
 
 package:
   name: ${{ name }}
@@ -27,10 +29,10 @@ source:
     sha256: b0310b2546ffbf6433751c452c66e5548460e49d1a4fc8260ba3ba93c81b18d7
 
 build:
-  number: 0
+  number: 1
   script:
     content:
-      - ${{ "export" if unix else "set" }} "GOPATH=${{ SRC_DIR }}"
+      - ${{ export }} "GOPATH=${{ SRC_DIR }}"
       - cd ${{ go_mod }}
       - ${{ go_build }} -o "${{ go_bin }}" ${{ go_cmd }}
       - go-licenses save ${{ go_cmd }} --save_path "${{ SRC_DIR }}/library_licenses" {% for i in license_ignore | split %}--ignore ${{ i }} {% endfor %}
@@ -44,8 +46,12 @@ requirements:
     - go-ipfs >=9000
 
 tests:
+  - package_contents:
+      strict: true
+      bin:
+        - ipfs
   - script:
-      - ipfs --version
+      - ipfs --version | ${{ grep }}"${{ version | replace('.', '\\.') }}"
       - ipfs --help
       - ipfs commands
       - ipfs --debug init
