@@ -9,7 +9,9 @@ github:
 provider:
   linux_aarch64: default
   linux_ppc64le: default
-  linux_riscv64: default
   osx_arm64: default
   win_arm64: default
+  # fails to build with:
+  #   -buildmode=pie requires external (cgo) linking, but cgo is not enabled
+  # linux_riscv64: default
 test: native_and_emulated
